@@ -37,12 +37,24 @@ export default function App() {
     }
 
     let mounted = true;
-    supabase.auth.getSession().then(({ data, error: sessionError }) => {
-      if (!mounted) return;
-      if (sessionError) setAuthError(sessionError.message);
-      setSession(data.session ?? null);
-      setAuthLoading(false);
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data, error: sessionError }) => {
+        if (!mounted) return;
+        if (sessionError) setAuthError(sessionError.message);
+        setSession(data.session ?? null);
+        setAuthLoading(false);
+      })
+      .catch((sessionError) => {
+        if (!mounted) return;
+        setAuthError(
+          sessionError instanceof TypeError
+            ? "Cannot reach Supabase. Check that the dashboard and Supabase URL use compatible HTTP/HTTPS protocols."
+            : sessionError.message || "Unable to check the login session."
+        );
+        setSession(null);
+        setAuthLoading(false);
+      });
 
     const {
       data: { subscription },
@@ -90,12 +102,21 @@ export default function App() {
     event.preventDefault();
     setSigningIn(true);
     setAuthError("");
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
-    if (signInError) setAuthError(signInError.message);
-    setSigningIn(false);
+    try {
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (signInError) setAuthError(signInError.message);
+    } catch (signInError) {
+      setAuthError(
+        signInError instanceof TypeError
+          ? "Network error: the browser cannot reach Supabase. If this page is HTTPS, the HTTP Supabase URL is blocked as mixed content."
+          : signInError.message || "Unable to sign in."
+      );
+    } finally {
+      setSigningIn(false);
+    }
   }
 
   async function handleSignOut() {

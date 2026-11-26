@@ -47,9 +47,13 @@ pnpm install
 2. Add your Supabase anon key in `.env`:
 
 ```env
-VITE_SUPABASE_URL=http://srnaidurealty.com:8000
+VITE_SUPABASE_URL=/supabase
 VITE_SUPABASE_ANON_KEY=your-anon-key-here
 ```
+
+The Vite development server proxies `/supabase` to `http://srnaidurealty.com:8000`,
+so HTTPS DevTunnel pages avoid the browser CORS/mixed-content failure. Configure
+the same reverse proxy in production.
 
 3. Start the dev server:
 
